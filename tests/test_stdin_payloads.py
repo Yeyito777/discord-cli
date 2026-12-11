@@ -98,6 +98,24 @@ class StdinPayloadTests(unittest.TestCase):
 
         send.assert_called_once_with("15", [attachment_name], content=None, reply_to=None)
 
+    def test_repeated_file_flags_attach_every_file(self):
+        with tempfile.NamedTemporaryFile() as first, tempfile.NamedTemporaryFile() as second, \
+                tempfile.NamedTemporaryFile() as third:
+            with (
+                patch("sys.stdin", io.StringIO("")),
+                patch.object(writing, "resolve_channel", return_value={"id": "15"}),
+                patch.object(
+                    writing.api,
+                    "send_message_with_files",
+                    return_value={"id": "20"},
+                ) as send,
+            ):
+                writing.send(["12345678901234567", "-f", first.name, "-f", second.name, third.name])
+
+        send.assert_called_once_with(
+            "15", [first.name, second.name, third.name], content=None, reply_to=None
+        )
+
     def test_reply_and_edit_read_stdin(self):
         with (
             patch("sys.stdin", io.StringIO("reply body")),

@@ -76,7 +76,7 @@ def dm(argv):
     p.add_argument("-n", "--limit", type=int, default=20, help="Number of messages")
     p.add_argument("--send", action="store_true",
                    help="Send a DM; message text is read exactly from stdin")
-    p.add_argument("-f", "--file", nargs="+", dest="files", metavar="PATH",
+    p.add_argument("-f", "--file", action="extend", nargs="+", dest="files", metavar="PATH",
                    help="File(s) to attach (requires --send)")
     p.add_argument("--before", help="Get messages before this message ID")
     args = p.parse_args(argv)

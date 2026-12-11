@@ -130,7 +130,7 @@ def send(argv):
     p.add_argument("inline_text", nargs="*", help=argparse.SUPPRESS)
     p.add_argument("-g", "--guild", "--server", dest="guild", help="Server (required if using channel name)")
     p.add_argument("--reply", help="Message ID to reply to")
-    p.add_argument("-f", "--file", nargs="+", dest="files", metavar="PATH", help="File(s) to attach")
+    p.add_argument("-f", "--file", action="extend", nargs="+", dest="files", metavar="PATH", help="File(s) to attach")
     args = p.parse_args(argv)
 
     reject_inline_text(p, args.inline_text, label="message text")
@@ -166,7 +166,7 @@ def reply(argv):
     p.add_argument("message", help="Message ID to reply to")
     p.add_argument("inline_text", nargs="*", help=argparse.SUPPRESS)
     p.add_argument("-g", "--guild", "--server", dest="guild", help="Server (required if using channel name)")
-    p.add_argument("-f", "--file", nargs="+", dest="files", metavar="PATH", help="File(s) to attach")
+    p.add_argument("-f", "--file", action="extend", nargs="+", dest="files", metavar="PATH", help="File(s) to attach")
     args = p.parse_args(argv)
 
     reject_inline_text(p, args.inline_text, label="reply text")
@@ -269,7 +269,7 @@ def post(argv):
     p.add_argument("-g", "--guild", "--server", dest="guild", help="Server (required if using a channel name)")
     p.add_argument("--tag", action="append", dest="tags", default=[], metavar="NAME",
                    help="Tag to apply, by name; repeatable")
-    p.add_argument("-f", "--file", nargs="+", dest="files", metavar="PATH",
+    p.add_argument("-f", "--file", action="extend", nargs="+", dest="files", metavar="PATH",
                    help="File(s) to attach; the first image becomes the post's thumbnail")
     args = p.parse_args(argv)
 
