@@ -580,8 +580,8 @@ def _file_attachments(file_paths):
     return [{"id": i, "filename": os.path.basename(fp)} for i, fp in enumerate(file_paths)]
 
 
-def _post_multipart(path, payload, file_paths, **kwargs):
-    """POST a JSON payload with files as multipart/form-data.
+def _post_multipart(path, payload, file_paths, method="POST", **kwargs):
+    """Send a JSON payload with files as multipart/form-data.
 
     Discord expects:
       - A 'payload_json' part with the body (application/json)
@@ -610,7 +610,7 @@ def _post_multipart(path, payload, file_paths, **kwargs):
     parts.append(f"--{boundary}--\r\n".encode("utf-8"))
     body = b"".join(parts)
     return _request(
-        "POST",
+        method,
         path,
         body_bytes=body,
         extra_headers={
@@ -642,12 +642,13 @@ def edit_message(channel_id, message_id, content):
     )
 
 
-def keep_attachments(channel_id, message_id, attachment_ids):
-    """Edit a message so only these attachments stay; its text is untouched."""
-    return patch(
-        f"/channels/{channel_id}/messages/{message_id}",
-        body={"attachments": [{"id": a} for a in attachment_ids]},
-    )
+def set_attachments(channel_id, message_id, keep_ids, file_paths=()):
+    """Edit a message to keep these attachments and add new files; its text is untouched."""
+    path = f"/channels/{channel_id}/messages/{message_id}"
+    payload = {"attachments": [{"id": a} for a in keep_ids] + _file_attachments(file_paths)}
+    if not file_paths:
+        return patch(path, body=payload)
+    return _post_multipart(path, payload, file_paths, method="PATCH")
 
 
 def delete_message(channel_id, message_id):

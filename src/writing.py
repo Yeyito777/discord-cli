@@ -191,33 +191,36 @@ def reply(argv):
     print(f"Replied to {args.message} in {describe_destination(ch, g)}. Message ID: {data['id']}")
 
 
-def _remove_attachments(parser, channel_id, message_id, selection):
-    """Drop the selected attachments (1-based numbers, or all) from a message."""
+def _edit_attachments(parser, channel_id, message_id, remove, files):
+    """Drop attachments (1-based numbers, or all) from a message and add new files."""
     from src.downloading import _fetch_message
+    _validate_files(files)
     msg = _fetch_message(channel_id, message_id)
     attachments = msg.get("attachments") or []
-    if not attachments:
-        raise RuntimeError(f"Message {message_id} has no attachments.")
 
-    if selection == "all":
-        drop = set(range(1, len(attachments) + 1))
-    else:
-        try:
-            drop = {int(n) for n in selection.split(",")}
-        except ValueError:
-            parser.error("--remove-attachment takes 'all' or 1-based numbers like 2 or 1,3")
-        if min(drop) < 1 or max(drop) > len(attachments):
-            parser.error(f"--remove-attachment numbers must be between 1 and {len(attachments)}")
+    drop = set()
+    if remove is not None:
+        if not attachments:
+            raise RuntimeError(f"Message {message_id} has no attachments.")
+        if remove == "all":
+            drop = set(range(1, len(attachments) + 1))
+        else:
+            try:
+                drop = {int(n) for n in remove.split(",")}
+            except ValueError:
+                parser.error("--remove-attachment takes 'all' or 1-based numbers like 2 or 1,3")
+            if min(drop) < 1 or max(drop) > len(attachments):
+                parser.error(f"--remove-attachment numbers must be between 1 and {len(attachments)}")
 
     keep = [a["id"] for i, a in enumerate(attachments, 1) if i not in drop]
-    if not keep and not msg.get("content"):
+    if not keep and not files and not msg.get("content"):
         raise RuntimeError(
             "Nothing would be left of this message, which Discord refuses. "
             "Use `discord delete` instead."
         )
-    api.keep_attachments(channel_id, message_id, keep)
-    names = ", ".join(attachments[i - 1].get("filename", "?") for i in sorted(drop))
-    print(f"Removed {names} from message {message_id} in channel {channel_id}.")
+    data = api.set_attachments(channel_id, message_id, keep, files)
+    now = ", ".join(a.get("filename", "?") for a in data.get("attachments") or []) or "none"
+    print(f"Edited message {message_id} in channel {channel_id}. Attachments now: {now}.")
 
 
 def edit(argv):
@@ -227,18 +230,20 @@ def edit(argv):
         description="Edit a message. Replacement text is read exactly from stdin.",
         epilog=(
             "Inline replacement-text arguments are not accepted; stdin is required, "
-            "except with --remove-attachment, which keeps the text and ignores stdin."
+            "except with --remove-attachment or --attach, which keep the text and ignore stdin. "
+            "Give both to swap a file."
         ),
     )
     p.add_argument("channel", help="Channel ID")
     p.add_argument("message", help="Message ID")
     p.add_argument("inline_text", nargs="*", help=argparse.SUPPRESS)
     p.add_argument("--remove-attachment", metavar="N[,N]|all", help="Remove these attachments (1-based) from the message")
+    p.add_argument("--attach", metavar="FILE", action="append", default=[], help="Add a file to the message (repeatable)")
     args = p.parse_args(argv)
 
     reject_inline_text(p, args.inline_text, label="replacement text")
-    if args.remove_attachment is not None:
-        _remove_attachments(p, args.channel, args.message, args.remove_attachment)
+    if args.remove_attachment is not None or args.attach:
+        _edit_attachments(p, args.channel, args.message, args.remove_attachment, args.attach)
         return
     text = read_stdin_text(p, label="replacement text")
     validate_message_length(p, text, label="replacement text")

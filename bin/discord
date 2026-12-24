@@ -33,7 +33,7 @@ commands:
   me           Show current user info
   send         Send a message
   reply        Reply to a message
-  edit         Edit a message (--remove-attachment N|all)
+  edit         Edit a message (--remove-attachment N|all, --attach FILE)
   delete       Delete a message                       (alias: del)
   react        React to a message
   unreact      Remove a reaction
