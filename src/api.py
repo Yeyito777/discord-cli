@@ -642,6 +642,14 @@ def edit_message(channel_id, message_id, content):
     )
 
 
+def keep_attachments(channel_id, message_id, attachment_ids):
+    """Edit a message so only these attachments stay; its text is untouched."""
+    return patch(
+        f"/channels/{channel_id}/messages/{message_id}",
+        body={"attachments": [{"id": a} for a in attachment_ids]},
+    )
+
+
 def delete_message(channel_id, message_id):
     """Delete a message."""
     return delete(f"/channels/{channel_id}/messages/{message_id}")
